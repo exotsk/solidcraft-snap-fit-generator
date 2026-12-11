@@ -1,0 +1,9 @@
+{
+  "entry": "select-contour",
+  "design": "box.sc",
+  "params": {
+    "example": [{"type":"face","body":"Box","index":0}],
+    "include_holes": false
+  },
+  "expect": {"reply": {"result": {"status":"success"}}, "model": {"body_count":1}}
+}

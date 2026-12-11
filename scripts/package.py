@@ -26,11 +26,15 @@ def main() -> None:
     for path in files:
         if not path.is_file() or package not in path.resolve().parents:
             raise SystemExit(f"missing or unsafe package file: {path}")
+    license_path = package.parent / "LICENSE"
+    if not license_path.is_file():
+        raise SystemExit(f"missing license file: {license_path}")
     output.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for path in sorted(set(files)):
             archive.write(path, path.relative_to(package))
-    print(f"{output}: {len(set(files))} files, {output.stat().st_size} bytes")
+        archive.write(license_path, "LICENSE")
+    print(f"{output}: {len(set(files)) + 1} files, {output.stat().st_size} bytes")
 
 
 if __name__ == "__main__":

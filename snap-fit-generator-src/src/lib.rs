@@ -31,35 +31,64 @@ impl Guest for Plugin {
 
 fn run_vent_field(params: &Value) -> Result<String, PluginError> {
     let target_info = parse_targets(params);
-    let sketch_target = params["sketch"].as_str().filter(|s| !s.trim().is_empty())
+    let sketch_target = params["sketch"]
+        .as_str()
+        .filter(|s| !s.trim().is_empty())
         .map(|s| json!(s))
-        .or_else(|| params["targets"].as_array().and_then(|items| items.iter().find_map(|item| {
-            if matches!(item["type"].as_str(), Some("profile" | "sketch_profile" | "sketch")) {
-                item.get("sketch").filter(|v| v.is_string() || v.is_u64()).cloned()
-                    .or_else(|| item["name"].as_str().map(|s| json!(s)))
-            } else { None }
-        })))
+        .or_else(|| {
+            params["targets"].as_array().and_then(|items| {
+                items.iter().find_map(|item| {
+                    if matches!(
+                        item["type"].as_str(),
+                        Some("profile" | "sketch_profile" | "sketch")
+                    ) {
+                        item.get("sketch")
+                            .filter(|v| v.is_string() || v.is_u64())
+                            .cloned()
+                            .or_else(|| item["name"].as_str().map(|s| json!(s)))
+                    } else {
+                        None
+                    }
+                })
+            })
+        })
         .or_else(|| get_all_sketches().last().map(|s| json!(s)))
         .ok_or_else(|| invalid("sketch", "draw a closed sketch on the wall first"))?;
-    let inspect_str = commands::run("sketch.inspect", &json!({"sketch": sketch_target}).to_string())?;
+    let inspect_str = commands::run(
+        "sketch.inspect",
+        &json!({"sketch": sketch_target}).to_string(),
+    )?;
     let inspected: Value = serde_json::from_str(&inspect_str).map_err(|e| invalid("sketch", e))?;
     let sketch_name = inspected["name"].as_str().unwrap_or("selected sketch");
-    let profiles = inspected["profiles"].as_array()
+    let profiles = inspected["profiles"]
+        .as_array()
         .ok_or_else(|| invalid("sketch", "sketch has no closed profiles"))?;
-    let profile_index = params["targets"].as_array().and_then(|items| items.iter()
-            .find(|item| item["type"] == "profile" || item["type"] == "sketch_profile")
-            .and_then(|item| item["index"].as_u64()))
+    let profile_index = params["targets"]
+        .as_array()
+        .and_then(|items| {
+            items
+                .iter()
+                .find(|item| item["type"] == "profile" || item["type"] == "sketch_profile")
+                .and_then(|item| item["index"].as_u64())
+        })
         .or_else(|| params["profile_index"].as_u64())
         .unwrap_or(0) as usize;
-    let profile = profiles.iter().find(|p| p["index"].as_u64() == Some(profile_index as u64))
+    let profile = profiles
+        .iter()
+        .find(|p| p["index"].as_u64() == Some(profile_index as u64))
         .ok_or_else(|| invalid("profile_index", "closed sketch region not found"))?;
-    let outer_ids = profile["curves"].as_array().ok_or_else(|| invalid("sketch", "region has no outline"))?;
+    let outer_ids = profile["curves"]
+        .as_array()
+        .ok_or_else(|| invalid("sketch", "region has no outline"))?;
     let zone = vent::sketch_loop(&inspected, outer_ids).map_err(|e| invalid("sketch", e))?;
     let mut exclusions = Vec::new();
     if let Some(holes) = profile["holes"].as_array() {
         for ids in holes {
-            let loop_ids = ids.as_array().ok_or_else(|| invalid("sketch", "invalid inner loop"))?;
-            exclusions.push(vent::sketch_loop(&inspected, loop_ids).map_err(|e| invalid("sketch", e))?);
+            let loop_ids = ids
+                .as_array()
+                .ok_or_else(|| invalid("sketch", "invalid inner loop"))?;
+            exclusions
+                .push(vent::sketch_loop(&inspected, loop_ids).map_err(|e| invalid("sketch", e))?);
         }
     }
     let pattern = params["pattern"].as_str().unwrap_or("hex");
@@ -69,47 +98,135 @@ fn run_vent_field(params: &Value) -> Result<String, PluginError> {
         "slots" => vent::Motif::Slot,
         "slanted_slots" => vent::Motif::SlantedSlot,
         "voronoi" => vent::Motif::Voronoi,
-        _ => return Err(invalid("pattern", "choose hex, diamond, slots, slanted_slots, or voronoi")),
+        _ => {
+            return Err(invalid(
+                "pattern",
+                "choose hex, diamond, slots, slanted_slots, or voronoi",
+            ));
+        }
     };
+    let layout_name = params["layout"].as_str().unwrap_or("grid");
+    let layout = match layout_name {
+        "grid" => vent::Layout::Grid,
+        "contour" => vent::Layout::Contour,
+        "poisson" => vent::Layout::Poisson,
+        "blue_noise" => vent::Layout::BlueNoise,
+        "between_guides" => vent::Layout::BetweenGuides,
+        _ => {
+            return Err(invalid(
+                "layout",
+                "choose grid, contour, poisson, blue_noise, or between_guides",
+            ));
+        }
+    };
+    let vertical_axis = if params["vertical_fdm"].as_bool().unwrap_or(false) {
+        let plane = &inspected["world_plane"];
+        let px = parse_vec3_opt(plane.get("x_dir"))
+            .ok_or_else(|| invalid("sketch", "missing sketch X axis"))?;
+        let py = parse_vec3_opt(plane.get("y_dir"))
+            .ok_or_else(|| invalid("sketch", "missing sketch Y axis"))?;
+        Some([px.z(), py.z()])
+    } else { None };
     let settings = vent::Settings {
         motif,
+        layout,
+        trim: params["trim_boundary"].as_bool().unwrap_or(false),
         hole_size: lid_number(params, "hole_size", 4.0, 0.8)?,
-        web: lid_number(params, "web", 1.0, 0.4)?,
+        web: lid_number(params, "web", 1.6, 0.4)?,
         border: lid_number(params, "border", 1.0, 0.0)?,
         density: lid_number(params, "density", 80.0, 1.0)?,
         angle_deg: lid_number(params, "angle_deg", 45.0, -180.0)?,
         seed: params["seed"].as_u64().unwrap_or(7),
+        size_variation: lid_number(params, "size_variation", 65.0, 0.0)?,
+        size_gradient: lid_number(params, "size_gradient", 0.0, -100.0)?,
+        vertical_axis,
+        nozzle_diameter: lid_number(params, "nozzle_diameter", 0.4, 0.2)?,
+        web_lines: lid_number(params, "web_lines", 4.0, 2.0)?,
+        max_bridge_span: lid_number(params, "max_bridge_span", 5.0, 0.8)?,
     };
-    let holes = vent::generate(&zone, &exclusions, settings).map_err(|e| invalid("pattern", e))?;
+    let guide_ids: Vec<&str> = params["guides"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|item| item["id"].as_str().or_else(|| item["curve"].as_str()))
+        .collect();
+    let guide_a = params["guide_a"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .or_else(|| guide_ids.first().copied());
+    let guide_b = params["guide_b"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .or_else(|| guide_ids.get(1).copied());
+    let guide_polys = if layout == vent::Layout::BetweenGuides {
+        let a =
+            guide_a.ok_or_else(|| invalid("guides", "select two open sketch curves as guides"))?;
+        let b =
+            guide_b.ok_or_else(|| invalid("guides", "select two open sketch curves as guides"))?;
+        Some((
+            vent::sketch_guide(&inspected, a).map_err(|e| invalid("guides", e))?,
+            vent::sketch_guide(&inspected, b).map_err(|e| invalid("guides", e))?,
+        ))
+    } else {
+        None
+    };
+    let guides = guide_polys.as_ref().map(|(a, b)| (a, b));
+    let holes = vent::generate_with_guides(&zone, &exclusions, settings, guides)
+        .map_err(|e| invalid("pattern", e))?;
     let body = extract_body_name(&params["body"])
         .or(target_info.body)
         .or_else(|| {
             let response = commands::run("inspect.measure", "{}").ok()?;
             let value: Value = serde_json::from_str(&response).ok()?;
             let bodies = value["bodies"].as_array()?;
-            if bodies.len() == 1 { bodies[0]["name"].as_str().map(str::to_string) } else { None }
+            if bodies.len() == 1 {
+                bodies[0]["name"].as_str().map(str::to_string)
+            } else {
+                None
+            }
         })
-        .ok_or_else(|| invalid("body", "select the wall body when the design has multiple bodies"))?;
-    let (bmin, bmax) = get_body_bbox(&body)
-        .ok_or_else(|| invalid("body", "cannot measure target body"))?;
+        .ok_or_else(|| {
+            invalid(
+                "body",
+                "select the wall body when the design has multiple bodies",
+            )
+        })?;
+    let (bmin, bmax) =
+        get_body_bbox(&body).ok_or_else(|| invalid("body", "cannot measure target body"))?;
     let plane = &inspected["world_plane"];
-    let origin = parse_vec3_opt(plane.get("origin")).ok_or_else(|| invalid("sketch", "missing sketch plane"))?;
-    let x = parse_vec3_opt(plane.get("x_dir")).ok_or_else(|| invalid("sketch", "missing sketch X axis"))?;
-    let y = parse_vec3_opt(plane.get("y_dir")).ok_or_else(|| invalid("sketch", "missing sketch Y axis"))?;
+    let origin = parse_vec3_opt(plane.get("origin"))
+        .ok_or_else(|| invalid("sketch", "missing sketch plane"))?;
+    let x = parse_vec3_opt(plane.get("x_dir"))
+        .ok_or_else(|| invalid("sketch", "missing sketch X axis"))?;
+    let y = parse_vec3_opt(plane.get("y_dir"))
+        .ok_or_else(|| invalid("sketch", "missing sketch Y axis"))?;
     let normal = x.cross(y).normalize()?;
-    let center = Vec3::new((bmin[0] + bmax[0]) / 2.0,
-        (bmin[1] + bmax[1]) / 2.0, (bmin[2] + bmax[2]) / 2.0);
+    let center = Vec3::new(
+        (bmin[0] + bmax[0]) / 2.0,
+        (bmin[1] + bmax[1]) / 2.0,
+        (bmin[2] + bmax[2]) / 2.0,
+    );
     let inward_positive = center.sub(origin).dot(normal) >= 0.0;
     let flip = params["flip_direction"].as_bool().unwrap_or(false);
-    let direction = if inward_positive != flip { "positive" } else { "negative" };
+    let direction = if inward_positive != flip {
+        "positive"
+    } else {
+        "negative"
+    };
     let sketch_args = json!({"plane": {"origin": origin.to_array(), "x_dir": x.to_array(), "y_dir": y.to_array()},
         "name": format!("VentCuts_{}", get_all_sketches().len() + 1)});
     let sketch_res_str = commands::run("sketch.create", &sketch_args.to_string())?;
-    let sketch_res: Value = serde_json::from_str(&sketch_res_str).map_err(|e| invalid("sketch.create", e))?;
-    let cut_sketch = sketch_res["name"].as_str().ok_or_else(|| invalid("sketch.create", "missing sketch name"))?;
+    let sketch_res: Value =
+        serde_json::from_str(&sketch_res_str).map_err(|e| invalid("sketch.create", e))?;
+    let cut_sketch = sketch_res["name"]
+        .as_str()
+        .ok_or_else(|| invalid("sketch.create", "missing sketch name"))?;
     for (i, polygon) in holes.iter().enumerate() {
-        commands::run("sketch.line", &json!({"sketch": cut_sketch, "points": polygon, "closed": true}).to_string())
-            .map_err(|e| invalid("sketch.line", format!("vent {i}: {e}")))?;
+        commands::run(
+            "sketch.line",
+            &json!({"sketch": cut_sketch, "points": polygon, "closed": true}).to_string(),
+        )
+        .map_err(|e| invalid("sketch.line", format!("vent {i}: {e}")))?;
     }
     let through_all = params["through_all"].as_bool().unwrap_or(false);
     let mut extrude = json!({"sketch": cut_sketch, "operation": "cut", "direction": direction,
@@ -120,11 +237,18 @@ fn run_vent_field(params: &Value) -> Result<String, PluginError> {
         extrude["distance"] = json!(lid_number(params, "depth", 2.0, 0.2)?);
     }
     let result_str = commands::run("solid.extrude", &extrude.to_string())?;
-    let result: Value = serde_json::from_str(&result_str).map_err(|e| invalid("solid.extrude", e))?;
-    if !result["changed_bodies"].as_array().is_some_and(|bodies| bodies.iter().any(|b| b.as_str() == Some(&body))) {
-        return Err(invalid("sketch", "vent cuts did not intersect the target body; check plane and direction"));
+    let result: Value =
+        serde_json::from_str(&result_str).map_err(|e| invalid("solid.extrude", e))?;
+    if !result["changed_bodies"]
+        .as_array()
+        .is_some_and(|bodies| bodies.iter().any(|b| b.as_str() == Some(&body)))
+    {
+        return Err(invalid(
+            "sketch",
+            "vent cuts did not intersect the target body; check plane and direction",
+        ));
     }
-    Ok(json!({"status": "success", "pattern": pattern, "holes_count": holes.len(),
+    Ok(json!({"status": "success", "pattern": pattern, "layout": layout_name, "holes_count": holes.len(),
         "body": body, "sketch": sketch_name, "depth": if through_all { Value::Null } else { extrude["distance"].clone() },
         "through_all": through_all}).to_string())
 }

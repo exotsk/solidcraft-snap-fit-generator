@@ -1,0 +1,5 @@
+{
+  "entry":"vent-field", "design":"vent-vertical.sc",
+  "params":{"body":"Box","sketch":"VentZoneVertical","pattern":"voronoi","layout":"grid","vertical_fdm":true,"nozzle_diameter":0.4,"web_lines":4.0,"max_bridge_span":5.0,"hole_size":4.0,"web":1.6,"border":1.0,"depth":2.0},
+  "expect":{"reply":{"result":{"status":"success","pattern":"voronoi"}},"model":{"body_count":1}}
+}

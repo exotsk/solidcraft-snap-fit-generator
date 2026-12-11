@@ -1,0 +1,11 @@
+{
+  "entry": "select-similar",
+  "design": "box.sc",
+  "params": {
+    "examples": [{"type":"face","body":"Box","index":1}],
+    "kind": "faces",
+    "scope": "example_bodies",
+    "tolerance_pct": 0.1
+  },
+  "expect": {"reply": {"result": {"status":"success","selected":2}}, "model": {"body_count":1}}
+}

@@ -1,0 +1,5 @@
+{
+  "entry":"vent-field", "design":"vent-box.sc",
+  "params":{"body":"Box","sketch":"VentZone","pattern":"hex","layout":"blue_noise","size_variation":65.0,"size_gradient":60.0,"hole_size":4.0,"web":1.0,"border":1.0,"depth":2.0},
+  "expect":{"reply":{"result":{"status":"success","layout":"blue_noise"}},"model":{"body_count":1}}
+}

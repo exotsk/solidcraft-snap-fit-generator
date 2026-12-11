@@ -3,8 +3,10 @@
 *.pyc
 __pycache__/
 snap-fit-generator-src/target/
+geometry-selector-src/target/
 /dist/
 snap-fit-generator/snap-fit-generator.wasm
+geometry-selector/geometry-selector.wasm
 snap-fit-generator/snap-fit-generator.zip
 snap-fit-generator.zip
 snap-fit-generator 2/

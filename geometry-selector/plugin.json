@@ -1,0 +1,49 @@
+{
+  "id": "geometry-selector",
+  "name": "Geometry Selector",
+  "version": "0.1.1",
+  "description": "Selects similar faces or edges and closed boundary loops for any SolidCraft modeling command.",
+  "capabilities": ["commands@0.2"],
+  "runtime": {
+    "module": "geometry-selector.wasm",
+    "commands": ["selection.get", "inspect.measure", "model.faces", "model.edges", "select.set", "select.edge_loop", "select.boundary"],
+    "entries": [
+      {
+        "name": "select-similar",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/select-similar.svg",
+          "x-solidcraft-field-order": "declared",
+          "additionalProperties": false,
+          "properties": {
+            "examples": {"type":"array","title":"Examples","description":"Pick one or more faces or edges; if empty, uses current selection","items":{"type":"object"},"x-solidcraft-selection":{"version":1,"accept":["face","edge"]}},
+            "kind": {"type":"string","title":"Find","enum":["faces","edges"],"default":"faces"},
+            "scope": {"type":"string","title":"Search scope","enum":["example_bodies","all_bodies"],"default":"example_bodies"},
+            "tolerance_pct": {"type":"number","title":"Size tolerance","default":2.0,"minimum":0.0,"maximum":50.0,"unit":"%"},
+            "parallel_planes": {"type":"boolean","title":"Parallel planar faces only","default":false},
+            "exclude": {"type":"array","title":"Exclude","description":"Pick faces or edges to omit from the result","items":{"type":"object"},"x-solidcraft-selection":{"version":1,"accept":["face","edge"]}},
+            "add": {"type":"boolean","title":"Add to selection","default":false}
+          }
+        },
+        "slots": [{"kind":"ribbon","name":"Model"}]
+      },
+      {
+        "name": "select-contour",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/select-contour.svg",
+          "additionalProperties": false,
+          "properties": {
+            "example": {"type":"array","title":"Edge or face","description":"Edge selects its closed loop; face selects its boundary","items":{"type":"object"},"minItems":1,"maxItems":1,"x-solidcraft-selection":{"version":1,"accept":["edge","face"]}},
+            "include_holes": {"type":"boolean","title":"Include inner loops","default":false},
+            "add": {"type":"boolean","title":"Add to selection","default":false}
+          }
+        },
+        "slots": [{"kind":"ribbon","name":"Model"}]
+      }
+    ],
+    "limits": {"fuel":1000000000,"memory_mib":32,"deadline_ms":10000}
+  }
+}
