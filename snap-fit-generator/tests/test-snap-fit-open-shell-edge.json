@@ -1,0 +1,12 @@
+{
+  "entry": "snap-fit",
+  "design": "rect-shell.sc",
+  "params": {
+    "targets": [{"type": "edge", "body": "Shell", "index": 0, "point": [-30, 0, 25]}],
+    "mode": "auto"
+  },
+  "expect": {
+    "reply": {"result": {"status": "success", "snaps_count": 4, "guide_pins_count": 8, "snap_style": "cantilever_inset_60"}},
+    "model": {"body_count": 2}
+  }
+}

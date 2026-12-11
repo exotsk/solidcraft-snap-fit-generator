@@ -1,0 +1,27 @@
+{
+  "entry": "snap-pin",
+  "design": "box.sc",
+  "params": {
+    "body": "Box",
+    "points": [
+      [30, 20, 30]
+    ],
+    "normals": [
+      [0, 0, 1]
+    ],
+    "material": "PLA",
+    "grip": 4.0,
+    "arm_w": 6.0
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "status": "success",
+        "pins": ["Snap pin 1"]
+      }
+    },
+    "model": {
+      "body_count": 2
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "entry": "vent-field",
+  "design": "vent-box.sc",
+  "params": {
+    "pattern": "hex",
+    "hole_size": 4.0,
+    "web": 1.0,
+    "border": 1.0,
+    "density": 80.0,
+    "depth": 2.0,
+    "targets": [
+      {
+        "type": "body",
+        "body": "Box"
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "status": "success",
+        "pattern": "hex"
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}

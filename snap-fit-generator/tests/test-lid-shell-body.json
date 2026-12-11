@@ -1,0 +1,9 @@
+{
+  "entry": "lid-shell",
+  "design": "rect-shell.sc",
+  "params": {"targets": [{"type": "body", "name": "Shell"}]},
+  "expect": {
+    "reply": {"result": {"status": "success", "snaps_count": 4, "hollow_skirt": true}},
+    "model": {"body_count": 2}
+  }
+}

@@ -1,0 +1,49 @@
+name: Build and publish plugin
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tag matches manifest
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          version = json.loads(Path('snap-fit-generator/plugin.json').read_text())['version']
+          crate = re.search(r'^version = "([^"]+)"', Path('snap-fit-generator-src/Cargo.toml').read_text(), re.M).group(1)
+          assert os.environ['TAG'] == f'v{version}' == f'v{crate}', (os.environ['TAG'], version, crate)
+          PY
+      - name: Install WebAssembly target
+        run: rustup target add wasm32-unknown-unknown
+      - name: Test Rust geometry
+        run: cargo test --locked --manifest-path snap-fit-generator-src/Cargo.toml
+      - name: Build WebAssembly component
+        run: |
+          cargo install wasm-tools --locked
+          cargo build --locked --release --target wasm32-unknown-unknown --manifest-path snap-fit-generator-src/Cargo.toml
+          wasm-tools component new snap-fit-generator-src/target/wasm32-unknown-unknown/release/snap_fit_generator.wasm \
+            -o snap-fit-generator/snap-fit-generator.wasm
+      - name: Package release ZIP
+        run: python3 scripts/package.py snap-fit-generator dist/snap-fit-generator.zip
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/snap-fit-generator.zip --clobber
+          else
+            gh release create "$TAG" dist/snap-fit-generator.zip \
+              --title "Snap-Fit Generator $TAG" --generate-notes
+          fi

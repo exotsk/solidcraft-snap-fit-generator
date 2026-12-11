@@ -1,0 +1,30 @@
+{
+  "entry": "annular-snap",
+  "design": "cylinder.sc",
+  "params": {
+    "body": "Cylinder",
+    "cut_plane": {
+      "origin": [0, 0, 15],
+      "normal": [0, 0, 1]
+    },
+    "center": [0, 0, 15],
+    "axis": [0, 0, 1],
+    "radius": 20.0,
+    "snap_type": "annular_inset_60",
+    "material": "PLA",
+    "wall": 4.0,
+    "slots": 4,
+    "slot_w": 1.5
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "status": "success",
+        "radius": 20.0
+      }
+    },
+    "model": {
+      "body_count": 2
+    }
+  }
+}

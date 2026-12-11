@@ -1,0 +1,15 @@
+{
+  "entry": "pcb-post",
+  "design": "box.sc",
+  "params": {
+    "body": "Box",
+    "points": [[30, 20, 30]],
+    "normals": [[0, 0, 1]],
+    "post_type": "screw_standoff",
+    "separate": true
+  },
+  "expect": {
+    "reply": {"result": {"status": "success", "posts_count": 1, "post_type": "screw_standoff", "separate": true}},
+    "model": {"body_count": 2}
+  }
+}

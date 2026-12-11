@@ -1,0 +1,26 @@
+{
+  "entry": "vent-field",
+  "design": "vent-box.sc",
+  "params": {
+    "body": "Box",
+    "sketch": "VentZone",
+    "pattern": "slanted_slots",
+    "hole_size": 4.0,
+    "web": 1.0,
+    "border": 1.0,
+    "density": 80.0,
+    "depth": 2.0,
+    "angle_deg": 45
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "status": "success",
+        "pattern": "slanted_slots"
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}

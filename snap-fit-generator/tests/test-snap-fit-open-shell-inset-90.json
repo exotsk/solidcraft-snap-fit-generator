@@ -1,0 +1,14 @@
+{
+  "entry": "snap-fit",
+  "design": "rect-shell.sc",
+  "params": {
+    "targets": [{"type": "body", "name": "Shell"}],
+    "mode": "auto",
+    "lid_inset_type": "cantilever_inset_90",
+    "tab_depth_pct": 40.0
+  },
+  "expect": {
+    "reply": {"result": {"status": "success", "snaps_count": 4, "guide_pins_count": 8, "snap_style": "cantilever_inset_90"}},
+    "model": {"body_count": 2}
+  }
+}

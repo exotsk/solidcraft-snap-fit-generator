@@ -1,0 +1,18 @@
+{
+  "entry": "vent-field",
+  "design": "vent-box.sc",
+  "params": {
+    "body": "Box",
+    "sketch": "VentZone",
+    "pattern": "voronoi",
+    "hole_size": 6.0,
+    "web": 1.2,
+    "border": 1.0,
+    "density": 75.0,
+    "depth": 2.0
+  },
+  "expect": {
+    "reply": {"result": {"status": "success", "pattern": "voronoi"}},
+    "model": {"body_count": 1}
+  }
+}

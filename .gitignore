@@ -1,0 +1,14 @@
+.DS_Store
+.codegraph/
+*.pyc
+__pycache__/
+snap-fit-generator-src/target/
+/dist/
+snap-fit-generator/snap-fit-generator.wasm
+snap-fit-generator/snap-fit-generator.zip
+snap-fit-generator.zip
+snap-fit-generator 2/
+/*.sc
+/*.sc.bak
+/eval.json
+snap-fit-generator/tests/*.bak

@@ -1,0 +1,25 @@
+{
+  "entry": "vent-field",
+  "design": "vent-box.sc",
+  "params": {
+    "body": "Box",
+    "sketch": "VentZone",
+    "pattern": "diamond",
+    "hole_size": 4.0,
+    "web": 1.0,
+    "border": 1.0,
+    "density": 80.0,
+    "depth": 2.0
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "status": "success",
+        "pattern": "diamond"
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}

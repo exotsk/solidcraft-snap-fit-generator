@@ -1,0 +1,20 @@
+{
+  "entry": "snap-fit",
+  "design": "box.sc",
+  "params": {
+    "targets": [
+      { "type": "body", "name": "Box" },
+      { "type": "face", "body": "Box", "point": [0, 20, 8] }
+    ],
+    "mode": "auto",
+    "split_height_pct": 50.0,
+    "snap_type": "cantilever_inset_60",
+    "material": "PLA",
+    "wall": 2.0,
+    "arm_w": 6.0
+  },
+  "expect": {
+    "reply": { "result": { "status": "success", "snaps_count": 1 } },
+    "model": { "body_count": 2 }
+  }
+}

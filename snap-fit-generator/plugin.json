@@ -1,0 +1,288 @@
+{
+  "id": "snap-fit-generator",
+  "name": "Snap-Fit Generator",
+  "version": "1.3.2",
+  "description": "Generates FDM snap-fit joints, annular snaps, insert fork pins, PCB standoffs, shell lids, and patterned vent fields.",
+  "capabilities": ["commands@0.2"],
+  "runtime": {
+    "module": "snap-fit-generator.wasm",
+    "commands": [
+      "sketch.create",
+      "sketch.line",
+      "sketch.inspect",
+      "component.list",
+      "timeline.inspect",
+      "solid.extrude",
+      "solid.revolve",
+      "solid.split_body",
+      "solid.combine",
+      "inspect.classify_points",
+      "inspect.measure",
+      "body.rename",
+      "model.faces",
+      "model.edges"
+    ],
+    "entries": [
+      {
+        "name": "snap-fit",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/snap-fit.svg",
+          "additionalProperties": true,
+          "properties": {
+            "targets": {
+              "type": "array",
+              "title": "Placement Target",
+              "description": "Select body or face to attach snap-fit, and optional mating body, split face, or points",
+              "items": { "type": "object" },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": ["body", "face", "edge", "sketch_point"]
+              }
+            },
+            "mode": {
+              "type": "string",
+              "title": "Mode",
+              "description": "Auto creates a matching butt-joint lid for an open shell selected as a body, top edge or rim face; other selections use the usual snap-fit.",
+              "enum": ["auto", "cover_shell", "lid_shell", "two_bodies", "split_body", "arm_only"],
+              "default": "auto"
+            },
+            "split_height_pct": {
+              "type": "number",
+              "title": "Cut height from bottom",
+              "description": "Horizontal split height as a percentage of the body height in auto and split_body modes.",
+              "default": 50.0,
+              "minimum": 1.0,
+              "maximum": 99.0
+            },
+            "snap_type": {
+              "type": "string",
+              "title": "Snap Type",
+              "enum": [
+                "cantilever_inset_60",
+                "cantilever_inset_90",
+                "overlay_straight_60",
+                "overlay_straight_90",
+                "overlay_u_60",
+                "torsion_60",
+                "torsion_90"
+              ],
+              "default": "cantilever_inset_60"
+            },
+            "material": {
+              "type": "string",
+              "title": "Material",
+              "enum": ["PLA", "PETG", "ABS", "ASA", "PA"],
+              "default": "PLA"
+            },
+            "wall": { "type": "number", "title": "Wall Thickness", "default": 2.0, "minimum": 0.5, "unit": "mm" },
+            "arm_w": { "type": "number", "title": "Arm Width", "default": 6.0, "minimum": 1.0, "unit": "mm" },
+            "clearance": { "type": "number", "title": "Clearance", "default": 0.25, "minimum": 0.0, "unit": "mm" },
+            "engage": { "type": "number", "title": "Engagement (Undercut)", "default": 0.0, "minimum": 0.0, "unit": "mm" },
+            "hook_direction": {
+              "type": "string",
+              "title": "Hook Direction",
+              "enum": ["inward", "outward"],
+              "default": "inward"
+            },
+            "guide_pins": { "type": "boolean", "title": "Add Guide Pins", "default": false },
+            "flip": { "type": "boolean", "title": "Flip Direction", "default": false },
+            "lid_height_pct": {"type": "number", "title": "Lid wall height", "default": 20.0, "minimum": 5.0, "maximum": 80.0, "unit": "%"},
+            "tab_depth_pct": {"type": "number", "title": "Inset beam depth into shell", "default": 35.0, "minimum": 5.0, "maximum": 80.0, "unit": "%"},
+            "snap_width": {"type": "number", "title": "Lid snap width", "default": 6.0, "minimum": 1.0, "unit": "mm"},
+            "lid_thickness": {"type": "number", "title": "Lid thickness", "default": 2.4, "minimum": 0.8, "unit": "mm"},
+            "snap_engagement": {"type": "number", "title": "Lid inset engagement", "default": 0.6, "minimum": 0.2, "unit": "mm"},
+            "snap_clearance": {"type": "number", "title": "Lid pocket clearance", "default": 0.2, "minimum": 0.05, "unit": "mm"},
+            "lid_inset_type": {"type": "string", "title": "Lid inset type", "enum": ["cantilever_inset_60", "cantilever_inset_90"], "default": "cantilever_inset_60"},
+            "lid_guides": {"type": "boolean", "title": "Lid guide pins", "default": true},
+            "guide_width": {"type": "number", "title": "Lid guide width", "default": 2.0, "minimum": 1.0, "unit": "mm"}
+          }
+        },
+        "slots": [{ "kind": "ribbon", "name": "Model" }]
+      },
+      {
+        "name": "annular-snap",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/annular-snap.svg",
+          "additionalProperties": true,
+          "properties": {
+            "targets": {
+              "type": "array",
+              "title": "Targets",
+              "description": "Select cylindrical body, face or circular edge",
+              "items": { "type": "object" },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": ["body", "face", "edge", "sketch_point"]
+              }
+            },
+            "mode": {
+              "type": "string",
+              "title": "Mode",
+              "description": "Operation mode: auto detects bodies/faces; two_bodies uses 2 selected bodies; split_body splits single body; arm_only creates ring without pocket groove.",
+              "enum": ["auto", "two_bodies", "split_body", "arm_only"],
+              "default": "auto"
+            },
+            "snap_type": {
+              "type": "string",
+              "title": "Snap Type",
+              "enum": ["annular_inset_60", "annular_inset_90", "annular_overlay_60"],
+              "default": "annular_inset_60"
+            },
+            "material": {
+              "type": "string",
+              "title": "Material",
+              "enum": ["PLA", "PETG", "ABS", "ASA", "PA"],
+              "default": "PLA"
+            },
+            "radius": { "type": "number", "title": "Ring Radius", "default": 0.0, "minimum": 0.0, "unit": "mm" },
+            "wall": { "type": "number", "title": "Wall Thickness", "default": 2.0, "minimum": 0.5, "unit": "mm" },
+            "slots": { "type": "integer", "title": "Expansion Slots Count", "default": 0, "minimum": 0 },
+            "slot_w": { "type": "number", "title": "Slot Width", "default": 1.5, "minimum": 0.0, "unit": "mm" },
+            "clearance": { "type": "number", "title": "Clearance", "default": 0.25, "minimum": 0.0, "unit": "mm" },
+            "engage": { "type": "number", "title": "Engagement (Undercut)", "default": 0.0, "minimum": 0.0, "unit": "mm" },
+            "flip": { "type": "boolean", "title": "Flip Direction", "default": false }
+          }
+        },
+        "slots": [{ "kind": "ribbon", "name": "Model" }]
+      },
+      {
+        "name": "snap-pin",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/snap-pin.svg",
+          "additionalProperties": true,
+          "properties": {
+            "targets": {
+              "type": "array",
+              "title": "Targets",
+              "description": "Select body and insertion hole edges or points",
+              "items": { "type": "object" },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": ["body", "face", "edge", "sketch_point"]
+              }
+            },
+            "material": {
+              "type": "string",
+              "title": "Material",
+              "enum": ["PLA", "PETG", "ABS", "ASA", "PA"],
+              "default": "PLA"
+            },
+            "grip": { "type": "number", "title": "Grip Thickness", "default": 4.0, "minimum": 0.5, "unit": "mm" },
+            "arm_w": { "type": "number", "title": "Pin Width", "default": 6.0, "minimum": 1.0, "unit": "mm" },
+            "clearance": { "type": "number", "title": "Clearance", "default": 0.25, "minimum": 0.0, "unit": "mm" },
+            "rotate_90": { "type": "boolean", "title": "Rotate 90 deg", "default": false }
+          }
+        },
+        "slots": [{ "kind": "ribbon", "name": "Model" }]
+      },
+      {
+        "name": "pcb-post",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/pcb-post.svg",
+          "x-solidcraft-field-order": "declared",
+          "additionalProperties": true,
+          "properties": {
+            "targets": {
+              "type": "array",
+              "title": "Targets",
+              "description": "Select chassis body or mounting points",
+              "items": { "type": "object" },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": ["body", "face", "edge", "sketch_point"]
+              }
+            },
+            "post_type": {"type": "string", "title": "Post type", "enum": ["snap_pin", "screw_standoff"], "default": "snap_pin"},
+            "screw_hole_d": {"type": "number", "title": "Screw hole diameter", "default": 2.0, "minimum": 0.8, "unit": "mm"},
+            "screw_outer_d": {"type": "number", "title": "Screw post diameter", "default": 3.6, "minimum": 2.0, "unit": "mm"},
+            "screw_height": {"type": "number", "title": "Screw post height", "default": 10.0, "minimum": 2.5, "unit": "mm"},
+            "hole_d": { "type": "number", "title": "PCB Hole Diameter", "default": 3.2, "minimum": 1.0, "unit": "mm" },
+            "standoff_h": { "type": "number", "title": "Standoff Height", "default": 5.0, "minimum": 1.0, "unit": "mm" },
+            "pcb_t": { "type": "number", "title": "PCB Thickness", "default": 1.6, "minimum": 0.5, "unit": "mm" },
+            "material": {
+              "type": "string",
+              "title": "Material",
+              "enum": ["PLA", "PETG", "ABS", "ASA", "PA"],
+              "default": "PLA"
+            },
+            "separate": { "type": "boolean", "title": "Separate Post", "default": false },
+            "rotate_90": { "type": "boolean", "title": "Rotate 90 deg", "default": false }
+          }
+        },
+        "slots": [{ "kind": "ribbon", "name": "Model" }]
+      },
+      {
+        "name": "lid-shell",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/lid-shell.svg",
+          "x-solidcraft-field-order": "declared",
+          "additionalProperties": true,
+          "properties": {
+            "targets": {
+              "type": "array", "title": "Open shell", "description": "Select the shell body or a top opening edge; the inner walls are measured automatically",
+              "items": {"type": "object"},
+              "minItems": 1, "maxItems": 1,
+              "x-solidcraft-selection": {"version": 1, "accept": ["body", "edge", "face"]}
+            },
+            "insert_depth": {"type": "number", "title": "Insertion depth", "default": 8.0, "minimum": 2.0, "unit": "mm"},
+            "snap_width": {"type": "number", "title": "Snap width", "default": 6.0, "minimum": 1.0, "unit": "mm"},
+            "hollow_skirt": {"type": "boolean", "title": "Hollow insertion skirt", "default": true},
+            "skirt_wall": {"type": "number", "title": "Skirt wall thickness", "default": 1.6, "minimum": 0.8, "unit": "mm"},
+            "clearance": {"type": "number", "title": "Fit clearance per side", "default": 0.25, "minimum": 0.05, "unit": "mm"},
+            "lid_thickness": {"type": "number", "title": "Lid thickness", "default": 2.4, "minimum": 0.8, "unit": "mm"},
+            "snap_engagement": {"type": "number", "title": "Snap engagement in shell wall", "default": 0.8, "minimum": 0.2, "unit": "mm"},
+            "snap_clearance": {"type": "number", "title": "Snap pocket clearance", "description": "Extra clearance around each 45-degree snap; start at 0.2 mm for FDM, tune for your printer", "default": 0.2, "minimum": 0.05, "unit": "mm"},
+            "snap_position_pct": {"type": "number", "title": "Snap position down skirt", "default": 55.0, "minimum": 1.0, "maximum": 99.0, "unit": "%"}
+          }
+        },
+        "slots": [{"kind": "ribbon", "name": "Model"}]
+      },
+      {
+        "name": "vent-field",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/vent-field.svg",
+          "x-solidcraft-field-order": "declared",
+          "additionalProperties": true,
+          "properties": {
+            "targets": {
+              "type": "array", "title": "Wall and vent zone",
+              "description": "Select the target body and a closed sketch region; if no sketch is selected, the latest closed sketch is used",
+              "items": {"type": "object"},
+              "x-solidcraft-selection": {"version": 1, "accept": ["body", "face", "profile"]}
+            },
+            "sketch": {"type": "string", "title": "Zone sketch name", "description": "Closed sketch on the wall; leave empty to use the latest sketch", "default": ""},
+            "profile_index": {"type": "integer", "title": "Sketch region", "default": 0, "minimum": 0},
+            "pattern": {"type": "string", "title": "Pattern", "enum": ["hex", "diamond", "slots", "slanted_slots", "voronoi"], "default": "hex"},
+            "hole_size": {"type": "number", "title": "Hole size", "default": 4.0, "minimum": 0.8, "unit": "mm"},
+            "web": {"type": "number", "title": "Minimum web", "default": 1.0, "minimum": 0.4, "unit": "mm"},
+            "border": {"type": "number", "title": "Edge margin", "default": 1.0, "minimum": 0.0, "unit": "mm"},
+            "density": {"type": "number", "title": "Pattern density", "default": 80.0, "minimum": 1.0, "maximum": 100.0, "unit": "%"},
+            "angle_deg": {"type": "number", "title": "Slot angle", "default": 45.0, "minimum": -180.0, "maximum": 180.0, "unit": "deg"},
+            "seed": {"type": "integer", "title": "Voronoi seed", "default": 7, "minimum": 0},
+            "depth": {"type": "number", "title": "Cut depth", "default": 2.0, "minimum": 0.2, "unit": "mm"},
+            "through_all": {"type": "boolean", "title": "Through wall", "default": false},
+            "flip_direction": {"type": "boolean", "title": "Reverse cut direction", "default": false}
+          }
+        },
+        "slots": [{"kind": "ribbon", "name": "Model"}]
+      }
+    ],
+    "limits": {
+      "fuel": 10000000000,
+      "memory_mib": 64,
+      "deadline_ms": 30000
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "entry": "pcb-post",
+  "design": "box.sc",
+  "params": {
+    "body": "Box",
+    "points": [[30, 20, 30]],
+    "normals": [[0, 0, 1]],
+    "post_type": "screw_standoff",
+    "screw_hole_d": 2.0,
+    "screw_outer_d": 3.6,
+    "screw_height": 10.0
+  },
+  "expect": {
+    "reply": {"result": {"status": "success", "posts_count": 1, "post_type": "screw_standoff", "hole_d": 2.0, "outer_d": 3.6, "height": 10.0}},
+    "model": {"body_count": 1}
+  }
+}

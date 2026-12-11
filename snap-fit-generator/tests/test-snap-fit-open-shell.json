@@ -1,0 +1,15 @@
+{
+  "entry": "snap-fit",
+  "design": "rect-shell.sc",
+  "params": {
+    "targets": [{"type": "face", "body": "Shell", "index": 0, "point": [29, 0, 25]}],
+    "mode": "auto",
+    "insert_depth": 8.0,
+    "snap_width": 6.0,
+    "hollow_skirt": true
+  },
+  "expect": {
+    "reply": {"result": {"status": "success", "snaps_count": 4, "guide_pins_count": 8, "snap_style": "cantilever_inset_60"}},
+    "model": {"body_count": 2}
+  }
+}

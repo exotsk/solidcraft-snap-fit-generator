@@ -1,0 +1,33 @@
+{
+  "entry": "snap-fit",
+  "design": "box.sc",
+  "params": {
+    "body": "Box",
+    "cut_plane": {
+      "origin": [0, 0, 15],
+      "normal": [0, 0, 1]
+    },
+    "snaps": [
+      {
+        "anchor": [30, 0, 15],
+        "dir": [0, 0, 1],
+        "normal": [0, -1, 0]
+      }
+    ],
+    "snap_type": "cantilever_inset_60",
+    "material": "PLA",
+    "wall": 2.0,
+    "arm_w": 6.0
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "status": "success",
+        "snaps_count": 1
+      }
+    },
+    "model": {
+      "body_count": 2
+    }
+  }
+}

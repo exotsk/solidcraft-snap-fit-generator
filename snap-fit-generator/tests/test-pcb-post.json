@@ -1,0 +1,29 @@
+{
+  "entry": "pcb-post",
+  "design": "box.sc",
+  "params": {
+    "body": "Box",
+    "points": [
+      [30, 20, 30]
+    ],
+    "normals": [
+      [0, 0, 1]
+    ],
+    "material": "PLA",
+    "hole_d": 3.2,
+    "standoff_h": 5.0,
+    "pcb_t": 1.6,
+    "separate": false
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "status": "success",
+        "posts_count": 1
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}
